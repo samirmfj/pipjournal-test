@@ -129,7 +129,7 @@
 </style>
 </head>
 <body>
-<form id="login" onsubmit="event.preventDefault();auth('login')" style="position:fixed;inset:0;z-index:400;background:var(--bg);display:flex;flex-direction:column;justify-content:center;gap:12px;padding:24px max(24px,calc(50% - 180px))">
+<form id="login" onsubmit="event.preventDefault();auth('login')" style="visibility:hidden;position:fixed;inset:0;z-index:400;background:var(--bg);display:flex;flex-direction:column;justify-content:center;gap:12px;padding:24px max(24px,calc(50% - 180px))">
   <h1>PipJournal</h1>
   <input class="form-input" id="email" type="email" placeholder="Email" autocomplete="username" required>
   <input class="form-input" id="password" type="password" placeholder="Password (8+ characters)" autocomplete="current-password" minlength="8" required>
