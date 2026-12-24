@@ -32,9 +32,19 @@ async function start(id) {
   saveLocal(); ready = true; renderAll();
 }
 async function auth(action) {
-  const r = await post('/api/auth', { action, email: email.value, password: password.value });
-  const d = await r.json().catch(() => ({}));
-  if (r.ok) start(d.id); else loginError.textContent = d.error || 'Server error. Try again.';
+  const buttons = document.querySelectorAll('#login button');
+  loginError.textContent = '';
+  buttons.forEach(b => b.disabled = true);
+  try {
+    const r = await post('/api/auth', { action, email: email.value, password: password.value });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) return start(d.id);
+    loginError.textContent = d.error || 'Server error. Try again.';
+  } catch (e) {
+    loginError.textContent = 'Cannot reach the server. Check your connection.';
+  } finally {
+    buttons.forEach(b => b.disabled = false);
+  }
 }
 async function logout() {
   if (!(await push()) && !confirm('Some changes are not synced and will be lost. Sign out?')) return;
@@ -46,6 +56,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const r = await fetch('/api/auth').catch(() => null);
   if (r?.ok) start((await r.json()).id);
   else if (!r && localStorage.getItem('pj_user')) document.getElementById('login').style.display = 'none';
+  document.getElementById('login').style.visibility = 'visible';
 });
 
 // Screenshots are shrunk in the browser, then stored on the server

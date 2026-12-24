@@ -21,8 +21,9 @@ module.exports = async (req, res) => {
     if (!u) return res.status(409).json({ error: 'That email already has an account' });
     session.start(res, u.id); return res.status(200).json({ id: u.id });
   }
-  const [u] = await q('select id, pass, locked_until > now() as locked from users where email = $1', [email]);
+  const [u] = await q('select id, pass, locked_until > now() as locked, locked_until <= now() as expired from users where email = $1', [email]);
   if (u?.locked) return res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' });
+  if (u?.expired) await q('update users set fails = 0, locked_until = null where id = $1', [u.id]);
   const [salt, key] = u ? u.pass.split(':') : [];
   if (!u || !crypto.timingSafeEqual(Buffer.from(hash(password, salt)), Buffer.from(key))) {
     if (u) await q(`update users set fails = fails + 1, locked_until = case when fails >= 4 then now() + interval '15 minutes' end where id = $1`, [u.id]);
