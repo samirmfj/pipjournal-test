@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0e1015">
+<title>PipJournal v4 - Trading Journal</title>
+<style>
+  :root {
+    color-scheme: dark; --bg: #0e1015; --bg-elevated: #232733; --bg-card: #191c25; --border: #3a4050;
+    --text: #eceef2; --text-muted: #a9afbd; --accent: #00d4aa; --accent-dim: #00d4aa33;
+    --long: #00d4aa; --short: #ff4757; --warning: #ffa502; --info: #3498db;
+    --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+  .app-container { max-width: 480px; margin: 0 auto; position: relative; }
+  .header { position: sticky; top: 0; z-index: 100; background: rgba(14,16,21,0.95); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
+  .header h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.5px; }
+  .header h1 span { color: var(--accent); }
+  .header .date { font-size: 11px; color: var(--text-muted); }
+  .header .version { font-size: 10px; color: var(--accent); background: var(--accent-dim); padding: 2px 8px; border-radius: 6px; margin-left: 8px; }
+  .nav-tabs { display: flex; background: var(--bg-elevated); border-bottom: 1px solid var(--border); position: sticky; top: 53px; z-index: 99; }
+  .nav-tab { flex: 1; padding: 14px 8px; text-align: center; font-size: 12px; font-weight: 600; color: var(--text-muted); border-bottom: 2px solid transparent; cursor: pointer; transition: all 0.2s; text-transform: uppercase; letter-spacing: 0.5px; }
+  .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .section { display: none; padding: 16px; padding-bottom: 100px; }
+  .section.active { display: block; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .stat-box { background: var(--bg-elevated); border-radius: 12px; padding: 14px; border: 1px solid var(--border); }
+  .stat-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .stat-value { font-size: 22px; font-weight: 700; }
+  .stat-value.pos { color: var(--long); } .stat-value.neg { color: var(--short); } .stat-value.neu { color: var(--text); }
+  .stat-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .winrate-bar { height: 8px; background: var(--bg-elevated); border-radius: 4px; overflow: hidden; margin-top: 8px; }
+  .winrate-fill { height: 100%; background: var(--accent); border-radius: 4px; transition: width 0.5s ease; }
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .form-input, .form-select, .form-textarea { width: 100%; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; color: var(--text); font-size: 15px; font-family: var(--font); outline: none; transition: border-color 0.2s; -webkit-appearance: none; }
+  .form-textarea { min-height: 80px; resize: vertical; }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--accent); }
+  .form-input::placeholder, .form-textarea::placeholder { color: #7f8696; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .direction-toggle { display: flex; gap: 8px; }
+  .dir-btn { flex: 1; padding: 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text-muted); font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; text-align: center; }
+  .dir-btn.active-long { background: rgba(0,212,170,0.15); border-color: var(--long); color: var(--long); }
+  .dir-btn.active-short { background: rgba(255,71,87,0.15); border-color: var(--short); color: var(--short); }
+  .btn { width: 100%; padding: 16px; border-radius: 14px; border: none; font-size: 15px; font-weight: 700; font-family: var(--font); cursor: pointer; transition: all 0.2s; text-transform: uppercase; letter-spacing: 1px; }
+  .btn-primary { background: var(--accent); color: var(--bg); }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-danger { background: var(--short); color: white; }
+  .btn-secondary { background: var(--bg-elevated); color: var(--text); border: 1px solid var(--border); }
+  .btn-sm { padding: 10px 16px; font-size: 12px; width: auto; border-radius: 10px; }
+  .btn-info { background: var(--info); color: white; }
+  .trade-item { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: all 0.2s; }
+  .trade-item:active { transform: scale(0.98); }
+  .trade-dir { width: 4px; height: 50px; border-radius: 2px; flex-shrink: 0; }
+  .trade-dir.long { background: var(--long); } .trade-dir.short { background: var(--short); }
+  .trade-info { flex: 1; min-width: 0; }
+  .trade-pair { font-size: 15px; font-weight: 700; }
+  .trade-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .trade-pnl { font-size: 18px; font-weight: 700; text-align: right; flex-shrink: 0; }
+  .trade-pnl.pos { color: var(--long); } .trade-pnl.neg { color: var(--short); } .trade-pnl.neu { color: var(--text-muted); }
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+  .empty-state svg { width: 64px; height: 64px; margin-bottom: 16px; opacity: 0.3; }
+  .empty-state h3 { font-size: 16px; margin-bottom: 8px; color: var(--text); }
+  .empty-state p { font-size: 13px; line-height: 1.6; }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 200; display: none; align-items: flex-end; justify-content: center; backdrop-filter: blur(4px); }
+  .modal-overlay.active { display: flex; }
+  .modal { background: var(--bg-card); border-radius: 24px 24px 0 0; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; padding: 20px; animation: slideUp 0.3s ease; }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .modal-title { font-size: 18px; font-weight: 700; }
+  .modal-close { font-size: 24px; color: var(--text-muted); cursor: pointer; padding: 4px; }
+  .fab { position: fixed; bottom: 24px; right: 24px; z-index: 90; width: 56px; height: 56px; border-radius: 50%; background: var(--accent); color: var(--bg); border: none; font-size: 28px; font-weight: 300; cursor: pointer; box-shadow: 0 4px 20px rgba(0,212,170,0.3); display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+  .fab:active { transform: scale(0.9); }
+  .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(100px); background: var(--accent); color: var(--bg); padding: 12px 24px; border-radius: 12px; font-size: 14px; font-weight: 600; z-index: 300; opacity: 0; transition: all 0.3s ease; white-space: nowrap; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .chart-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .chart-label { font-size: 12px; color: var(--text-muted); width: 60px; flex-shrink: 0; }
+  .chart-bar-wrap { flex: 1; height: 24px; background: var(--bg-elevated); border-radius: 6px; overflow: hidden; position: relative; }
+  .chart-bar { height: 100%; border-radius: 6px; transition: width 0.5s ease; }
+  .chart-bar.green { background: var(--long); } .chart-bar.red { background: var(--short); }
+  .chart-value { font-size: 12px; font-weight: 600; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: var(--text); }
+  .session-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .session-tag { padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; background: var(--bg-elevated); color: var(--text-muted); border: 1px solid var(--border); }
+  .session-tag.active { background: var(--accent-dim); color: var(--accent); border-color: var(--accent); }
+  ::-webkit-scrollbar { width: 0; height: 0; }
+  .detail-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .detail-row:last-child { border-bottom: none; }
+  .detail-label { font-size: 13px; color: var(--text-muted); }
+  .detail-value { font-size: 13px; font-weight: 600; }
+  .export-btn { background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text); padding: 12px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; width: 100%; margin-bottom: 8px; }
+  .export-btn:active { background: var(--border); }
+  .pnl-preview { background: var(--bg-elevated); border-radius: 12px; padding: 14px; border: 1px solid var(--border); margin-bottom: 16px; }
+  .pnl-preview-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .pnl-preview-value { font-size: 24px; font-weight: 700; margin-top: 4px; }
+  .pnl-preview-value.pos { color: var(--long); } .pnl-preview-value.neg { color: var(--short); } .pnl-preview-value.neu { color: var(--text-muted); }
+  .rr-preview { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+  .calc-breakdown { background: var(--bg-elevated); border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; font-size: 11px; color: var(--text-muted); line-height: 1.8; }
+  .calc-breakdown span { color: var(--accent); font-weight: 600; }
+  .filter-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; -webkit-overflow-scrolling: touch; }
+  .filter-chip { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text-muted); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: all 0.2s; }
+  .filter-chip.active { background: var(--accent-dim); color: var(--accent); border-color: var(--accent); }
+  .consec-box { display: flex; gap: 8px; margin-top: 12px; }
+  .consec-item { flex: 1; background: var(--bg-elevated); border-radius: 10px; padding: 10px; text-align: center; border: 1px solid var(--border); }
+  .consec-item .num { font-size: 20px; font-weight: 700; }
+  .consec-item .lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; margin-top: 2px; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .toggle-row:last-child { border-bottom: none; }
+  .toggle-label { font-size: 14px; }
+  .toggle-sub { font-size: 11px; color: var(--text-muted); }
+  .toggle-switch { width: 48px; height: 28px; background: var(--border); border-radius: 14px; position: relative; cursor: pointer; transition: background 0.2s; }
+  .toggle-switch.active { background: var(--accent); }
+  .toggle-switch::after { content: ''; position: absolute; width: 24px; height: 24px; background: white; border-radius: 50%; top: 2px; left: 2px; transition: transform 0.2s; }
+  .toggle-switch.active::after { transform: translateX(20px); }
+  .help-text { font-size: 11px; color: var(--text-muted); margin-top: 4px; line-height: 1.5; }
+  .help-text code { background: var(--bg-elevated); padding: 1px 4px; border-radius: 4px; font-size: 10px; color: var(--accent); }
+  select.form-select { padding-right: 40px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23a9afbd' stroke-width='2'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 16px center; }
+  select option, select optgroup { background: var(--bg-card); color: var(--text); }
+  .stat-box { background: var(--bg-card); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .thumbs img { width: 96px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+</style>
+</head>
+<body>
+<form id="login" onsubmit="event.preventDefault();auth('login')" style="position:fixed;inset:0;z-index:400;background:var(--bg);display:flex;flex-direction:column;justify-content:center;gap:12px;padding:24px max(24px,calc(50% - 180px))">
+  <h1>PipJournal</h1>
+  <input class="form-input" id="email" type="email" placeholder="Email" autocomplete="username" required>
+  <input class="form-input" id="password" type="password" placeholder="Password (8+ characters)" autocomplete="current-password" minlength="8" required>
+  <p class="help-text" id="loginError" style="color:var(--short)"></p>
+  <button class="btn btn-primary">Sign in</button>
+  <button type="button" class="btn btn-secondary" onclick="this.form.reportValidity()&&auth('register')">Create account</button>
+</form>
+<div class="app-container">
+  <div class="header">
+    <div>
+      <h1><span>pip</span>journal <span class="version">v4</span></h1>
+      <div class="date" id="headerDate"></div>
+    </div>
+  </div>
+
+  <div class="nav-tabs">
+    <div class="nav-tab active" data-section="dashboard">Dashboard</div>
+    <div class="nav-tab" data-section="trades">Trades</div>
+    <div class="nav-tab" data-section="analytics">Analytics</div>
+    <div class="nav-tab" data-section="settings">Settings</div>
+  </div>
+
+  <div class="section active" id="dashboard">
+    <select class="form-select range" style="margin-bottom:12px" aria-label="Period"><option value="0">All time</option><option value="30">Last 30 days</option><option value="7">Last 7 days</option></select>
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-label">Total PnL</div>
+        <div class="stat-value neu" id="dashTotalPnL">$0.00</div>
+        <div class="stat-sub" id="dashTotalTrades">0 trades</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Win Rate</div>
+        <div class="stat-value neu" id="dashWinRate">0%</div>
+        <div class="winrate-bar"><div class="winrate-fill" id="dashWinBar" style="width:0%"></div></div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Profit Factor</div>
+        <div class="stat-value neu" id="dashProfitFactor">0.00</div>
+        <div class="stat-sub">Gross Profit / Loss</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Avg R:R</div>
+        <div class="stat-value neu" id="dashAvgRR">0.00</div>
+        <div class="stat-sub">Risk Reward Ratio</div>
+      </div>
+    </div>
+
+    <div class="consec-box">
+      <div class="consec-item">
+        <div class="num" id="dashWinStreak" style="color:var(--long)">0</div>
+        <div class="lbl">Win Streak</div>
+      </div>
+      <div class="consec-item">
+        <div class="num" id="dashLossStreak" style="color:var(--short)">0</div>
+        <div class="lbl">Loss Streak</div>
+      </div>
+      <div class="consec-item">
+        <div class="num" id="dashBestTrade" style="color:var(--accent)">$0</div>
+        <div class="lbl">Best Trade</div>
+      </div>
+      <div class="consec-item">
+        <div class="num" id="dashWorstTrade" style="color:var(--warning)">$0</div>
+        <div class="lbl">Worst Trade</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="card-title">Equity curve</div>
+      <div id="equity"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Recent Activity</div>
+      <div id="dashRecent"></div>
+    </div>
+
+  </div>
+
+  <div class="section" id="trades">
+    <div class="filter-bar" id="tradeFilters">
+      <div class="filter-chip active" data-filter="all">All</div>
+      <div class="filter-chip" data-filter="long">Long</div>
+      <div class="filter-chip" data-filter="short">Short</div>
+      <div class="filter-chip" data-filter="win">Wins</div>
+      <div class="filter-chip" data-filter="loss">Losses</div>
+    </div>
+    <input class="form-input" id="search" placeholder="Search pair, strategy, notes, mistakes" style="margin-bottom:12px" oninput="renderTradesList()">
+    <div id="tradesList"></div>
+  </div>
+
+  <div class="section" id="analytics">
+    <div class="card">
+      <div class="card-title">Performance by Pair</div>
+      <div id="pairChart"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Performance by Session</div>
+      <div id="sessionChart"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Performance by Strategy</div>
+      <div id="strategyChart"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">By weekday</div><div id="dayChart"></div></div>
+    <div class="card"><div class="card-title">By direction</div><div id="dirChart"></div></div>
+    <div class="card"><div class="card-title">By mistake</div><div id="mistakeChart"></div></div>
+    <div class="card">
+      <div class="card-title">Monthly Overview</div>
+      <div id="monthChart"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Mood Analysis</div>
+      <div id="moodChart"></div>
+    </div>
+  </div>
+
+  <div class="section" id="settings">
+    <div class="card">
+      <div class="card-title">Account</div>
+      <div class="form-group">
+        <label class="form-label">Account Balance ($)</label>
+        <input type="number" class="form-input" id="acctBalance" placeholder="10000" value="10000">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Risk Per Trade (%)</label>
+        <input type="number" class="form-input" id="riskPercent" placeholder="1" value="1" step="0.1">
+      </div>
+      <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+    </div>
+    <div class="card" style="margin-top: 16px;">
+      <div class="card-title">Export Data</div>
+      <button class="export-btn" onclick="exportCSV()">Export CSV (Spreadsheet)</button>
+      <button class="export-btn" onclick="exportPDF()">Save as PDF</button>
+      <button class="export-btn" onclick="exportJSON()">Export JSON (Backup)</button>
+    </div>
+    <div class="card" style="margin-top: 16px;">
+      <div class="card-title">Import Data</div>
+      <button class="export-btn" onclick="importData()">Import Trades (JSON)</button>
+    </div>
+    <div class="card" style="margin-top: 16px;">
+      <div class="card-title">Danger Zone</div>
+      <button class="export-btn" onclick="logout()">Sign out</button>
+      <button class="export-btn" onclick="clearAllData()" style="color:var(--short);border-color:var(--short);">Clear All Data</button>
+    </div>
+    <div class="card" style="margin-top: 16px;">
+      <div class="card-title">About PipJournal v4</div>
+      <p style="font-size:13px;color:var(--text-muted);line-height:1.6;">
+        PipJournal v4.0<br>
+        Corrected pip values for silver, copper, SOL, XRP and USD/JPY, CHF, CAD.<br>
+        Synced to your account.<br><br>
+        Supports: Forex, Gold, Silver, BTC, ETH, indices, commodities.
+      </p>
+    </div>
+  </div>
+
+  <button class="fab" onclick="openAddModal()">+</button>
+
+  <div class="modal-overlay" id="addModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="modalTitle">New Trade</div>
+        <div class="modal-close" onclick="closeAddModal()">&times;</div>
+      </div>
+
+      <div class="pnl-preview" id="pnlPreview">
+        <div class="pnl-preview-label">Estimated PnL</div>
+        <div class="pnl-preview-value neu" id="previewPnL">$0.00</div>
+        <div class="rr-preview" id="previewRR">R:R -</div>
+      </div>
+
+      <div class="calc-breakdown" id="calcBreakdown">
+        Select an asset to see calculation details
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Direction</label>
+        <div class="direction-toggle">
+          <div class="dir-btn active-long" id="btnLong" onclick="setDir('long')">LONG</div>
+          <div class="dir-btn" id="btnShort" onclick="setDir('short')">SHORT</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Pair / Asset</label>
+        <select class="form-select" id="inpPair">
+          <optgroup label="Precious Metals">
+            <option value="XAUUSD" selected>XAUUSD - Gold vs USD</option>
+            <option value="XAGUSD">XAGUSD - Silver vs USD</option>
+            <option value="XAUEUR">XAUEUR - Gold vs EUR</option>
+            <option value="XAGEUR">XAGEUR - Silver vs EUR</option>
+          </optgroup>
+          <optgroup label="Crypto">
+            <option value="BTCUSD">BTCUSD - Bitcoin vs USD</option>
+            <option value="ETHUSD">ETHUSD - Ethereum vs USD</option>
+            <option value="BTCUSDT">BTCUSDT - Bitcoin vs USDT</option>
+            <option value="ETHUSDT">ETHUSDT - Ethereum vs USDT</option>
+            <option value="SOLUSD">SOLUSD - Solana vs USD</option>
+            <option value="XRPUSD">XRPUSD - Ripple vs USD</option>
+          </optgroup>
+          <optgroup label="Major Forex">
+            <option value="EURUSD">EURUSD - Euro vs USD</option>
+            <option value="GBPUSD">GBPUSD - Pound vs USD</option>
+            <option value="USDJPY">USDJPY - USD vs Yen</option>
+            <option value="USDCHF">USDCHF - USD vs Franc</option>
+            <option value="AUDUSD">AUDUSD - Aussie vs USD</option>
+            <option value="NZDUSD">NZDUSD - Kiwi vs USD</option>
+            <option value="USDCAD">USDCAD - USD vs CAD</option>
+          </optgroup>
+          <optgroup label="Cross Pairs">
+            <option value="EURGBP">EURGBP - Euro vs Pound</option>
+            <option value="EURAUD">EURAUD - Euro vs Aussie</option>
+            <option value="EURJPY">EURJPY - Euro vs Yen</option>
+            <option value="GBPJPY">GBPJPY - Pound vs Yen</option>
+            <option value="GBPAUD">GBPAUD - Pound vs Aussie</option>
+            <option value="AUDJPY">AUDJPY - Aussie vs Yen</option>
+            <option value="CADJPY">CADJPY - CAD vs Yen</option>
+            <option value="CHFJPY">CHFJPY - Franc vs Yen</option>
+            <option value="EURCHF">EURCHF - Euro vs Franc</option>
+            <option value="GBPCHF">GBPCHF - Pound vs Franc</option>
+            <option value="AUDNZD">AUDNZD - Aussie vs Kiwi</option>
+            <option value="EURNZD">EURNZD - Euro vs Kiwi</option>
+            <option value="GBPCAD">GBPCAD - Pound vs CAD</option>
+            <option value="EURCAD">EURCAD - Euro vs CAD</option>
+          </optgroup>
+          <optgroup label="Indices">
+            <option value="US30">US30 - Dow Jones</option>
+            <option value="US100">US100 - Nasdaq</option>
+            <option value="US500">US500 - S and P 500</option>
+            <option value="UK100">UK100 - FTSE 100</option>
+            <option value="DE40">DE40 - DAX</option>
+            <option value="JP225">JP225 - Nikkei 225</option>
+          </optgroup>
+          <optgroup label="Commodities">
+            <option value="WTI">WTI - Crude Oil</option>
+            <option value="BRENT">BRENT - Brent Oil</option>
+            <option value="NATGAS">NATGAS - Natural Gas</option>
+            <option value="COPPER">COPPER - Copper</option>
+          </optgroup>
+          <optgroup label="Custom">
+            <option value="CUSTOM">Custom - Type your own</option>
+          </optgroup>
+        </select>
+        <input type="text" class="form-input" id="inpPairCustom" placeholder="Enter custom pair (e.g. US30.cash)" style="display:none;margin-top:8px">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Entry Price</label>
+          <input type="number" class="form-input" id="inpEntry" placeholder="0.00" step="any">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Exit Price</label>
+          <input type="number" class="form-input" id="inpExit" placeholder="0.00" step="any">
+        </div>
+      </div>
+
+      <div class="form-row" style="margin-top:16px">
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Stop Loss</label>
+          <input type="number" class="form-input" id="inpSL" placeholder="0.00" step="any">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Take Profit</label>
+          <input type="number" class="form-input" id="inpTP" placeholder="0.00" step="any">
+        </div>
+      </div>
+
+      <div class="form-row" style="margin-top:16px">
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Lot Size</label>
+          <input type="number" class="form-input" id="inpLots" placeholder="0.01" step="0.01" value="0.01">
+          <p class="help-text" id="lotHelp">1.0 = one standard lot</p>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">$ Per Pip (1.0 lot)</label>
+          <input type="number" class="form-input" id="inpPipVal" placeholder="Auto" step="0.01">
+          <p class="help-text" id="pipValHelp">Auto-detected from asset type</p>
+        </div>
+      </div>
+
+      <div class="calc-breakdown" id="lotSuggest" style="margin-top:12px"></div>
+
+      <div class="form-group" style="margin-top:12px">
+        <label class="form-label">Or Enter PnL Directly ($)</label>
+        <input type="number" class="form-input" id="inpDirectPnL" placeholder="Leave blank to auto-calculate" step="0.01">
+        <p class="help-text">Override auto-calculation. Use this if your broker shows PnL differently.</p>
+      </div>
+
+      <div class="form-row" style="margin-top:16px">
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Session</label>
+          <select class="form-select" id="inpSession">
+            <option>London</option>
+            <option>NY</option>
+            <option>Asian</option>
+            <option>London-NY</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">Strategy</label>
+          <input class="form-input" id="inpStrategy" list="stratList" placeholder="e.g. Asian VWAP"><datalist id="stratList"></datalist>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Date and Time</label>
+        <input type="datetime-local" class="form-input" id="inpDateTime">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Trade Notes / Journal</label>
+        <textarea class="form-textarea" id="inpNotes" placeholder="What did you observe? Market structure? Emotions? Lessons learned?"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Mood / Emotion</label>
+        <select class="form-select" id="inpMood">
+          <option>Confident</option>
+          <option>Neutral</option>
+          <option>Anxious</option>
+          <option>FOMO</option>
+          <option>Revenge Trading</option>
+          <option>Fatigued</option>
+          <option>Impatient</option>
+          <option>Overconfident</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Mistake Tags</label>
+        <input type="text" class="form-input" id="inpMistakes" placeholder="e.g. Moving SL, Overleveraged, No Plan, Chasing">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Chart screenshots (up to 3)</label>
+        <input type="file" accept="image/*" multiple class="form-input" onchange="addImages(this)">
+        <div id="thumbs" class="thumbs"></div>
+      </div>
+
+      <button class="btn btn-primary" onclick="saveTrade()" id="saveBtn">Save Trade</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="detailModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="detailTitle">Trade Detail</div>
+        <div class="modal-close" onclick="closeDetailModal()">&times;</div>
+      </div>
+      <div id="detailContent"></div>
+      <div style="display:flex;gap:10px;margin-top:20px;">
+        <button class="btn btn-secondary btn-sm" style="flex:1" onclick="editCurrentTrade()">Edit</button>
+        <button class="btn btn-danger btn-sm" style="flex:1" onclick="deleteCurrentTrade()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="importModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">Import Trades</div>
+        <div class="modal-close" onclick="closeImportModal()">&times;</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Paste JSON data here</label>
+        <input type="file" accept=".json" class="form-input" style="margin-bottom:8px" onchange="this.files[0]&&this.files[0].text().then(x=>importArea.value=x)">
+        <textarea class="form-textarea" id="importArea" style="min-height:200px;font-size:12px;font-family:monospace" placeholder="Paste your JSON backup here"></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="doImport()">Import</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+<script>
+// ===================== ASSET CONFIG - CORRECTED =====================
+// pipSize = minimum price movement that counts as 1 pip
+// pipValue = dollar value of 1 pip for 1.0 standard lot
+// contractSize = units per lot (for reference)
+
+const ASSET_CONFIG = {
+  // PRECIOUS METALS
+  // Gold: 1 pip = $0.01 (1 cent), 1 lot = 100 oz, so 1 pip per 1.0 lot = $1
+  'XAUUSD': { pipSize: 0.01, pipValue: 1, contractSize: 100, type: 'metal', decimals: 2, desc: 'Gold: 1 pip = $0.01, 1 lot = 100 oz' },
+  'XAGUSD': { pipSize: 0.001, pipValue: 5, contractSize: 5000, type: 'metal', decimals: 3, desc: 'Silver: 1 pip = $0.001, 1 lot = 5000 oz' },
+  'XAUEUR': { pipSize: 0.01, pipValue: 1, contractSize: 100, type: 'metal', decimals: 2, desc: 'Gold/EUR: 1 pip = EUR 0.01' },
+  'XAGEUR': { pipSize: 0.001, pipValue: 5, contractSize: 5000, type: 'metal', decimals: 3, desc: 'Silver/EUR: 1 pip = EUR 0.001' },
+
+  // CRYPTO
+  // Most brokers: 1 lot = 1 coin, so $1 move = $1 per 1.0 lot
+  'BTCUSD': { pipSize: 1, pipValue: 1, contractSize: 1, type: 'crypto', decimals: 2, desc: 'BTC: 1 pip = $1, 1 lot = 1 BTC' },
+  'BTCUSDT': { pipSize: 1, pipValue: 1, contractSize: 1, type: 'crypto', decimals: 2, desc: 'BTC/USDT: 1 pip = $1' },
+  'ETHUSD': { pipSize: 1, pipValue: 1, contractSize: 1, type: 'crypto', decimals: 2, desc: 'ETH: 1 pip = $1, 1 lot = 1 ETH' },
+  'ETHUSDT': { pipSize: 1, pipValue: 1, contractSize: 1, type: 'crypto', decimals: 2, desc: 'ETH/USDT: 1 pip = $1' },
+  'SOLUSD': { pipSize: 0.01, pipValue: 0.01, contractSize: 1, type: 'crypto', decimals: 2, desc: 'SOL: 1 pip = $0.01' },
+  'XRPUSD': { pipSize: 0.0001, pipValue: 0.0001, contractSize: 1, type: 'crypto', decimals: 4, desc: 'XRP: 1 pip = $0.0001' },
+
+  // MAJOR FOREX - 1 lot = 100,000 units
+  // 1 pip = 0.0001 for most, 0.01 for JPY pairs
+  // Value per pip for 1.0 lot = $10 (for USD quoted pairs)
+  'EURUSD': { pipSize: 0.0001, pipValue: 10, contractSize: 100000, type: 'forex', decimals: 5, desc: 'EUR/USD: 1 pip = 0.0001, 1 lot value = $10/pip' },
+  'GBPUSD': { pipSize: 0.0001, pipValue: 10, contractSize: 100000, type: 'forex', decimals: 5, desc: 'GBP/USD: 1 pip = 0.0001, 1 lot value = $10/pip' },
+  'AUDUSD': { pipSize: 0.0001, pipValue: 10, contractSize: 100000, type: 'forex', decimals: 5, desc: 'AUD/USD: 1 pip = 0.0001, 1 lot value = $10/pip' },
+  'NZDUSD': { pipSize: 0.0001, pipValue: 10, contractSize: 100000, type: 'forex', decimals: 5, desc: 'NZD/USD: 1 pip = 0.0001, 1 lot value = $10/pip' },
+  'USDJPY': { pipSize: 0.01, pipValue: 10, contractSize: 100000, type: 'forex', decimals: 3, desc: 'USD/JPY: 1 pip = 0.01, 1 lot value = approx $10/pip' },
+  'USDCHF': { pipSize: 0.0001, pipValue: 10, contractSize: 100000, type: 'forex', decimals: 5, desc: 'USD/CHF: 1 pip = 0.0001, 1 lot value = approx $10/pip' },
+  'USDCAD': { pipSize: 0.0001, pipValue: 10, contractSize: 100000, type: 'forex', decimals: 5, desc: 'USD/CAD: 1 pip = 0.0001, 1 lot value = approx $10/pip' },
+
+  // CROSS PAIRS
+  'EURGBP': { pipSize: 0.0001, pipValue: 10, contractSize: 100000, type: 'forex', decimals: 5, desc: 'EUR/GBP: 1 pip = 0.0001' },
+  'EURAUD': { pipSize: 0.0001, pipValue: 10, contractSize: 100000, type: 'forex', decimals: 5, desc: 'EUR/AUD: 1 pip = 0.0001' },
+  'EURJPY': { pipSize: 0.01, pipValue: 10, contractSize: 100000, type: 'forex', decimals: 3, desc: 'EUR/JPY: 1 pip = 0.01' },
+  'GBPJPY': { pipSize: 0.01, pipValue: 10, contractSize: 100000, type: 'forex', decimals: 3, desc: 'GBP/JPY: 1 pip = 0.01' },
+  'GBPAUD': { pipSize: 0.0001, pipValue: 10, contractSize: 100000, type: 'forex', decimals: 5, desc: 'GBP/AUD: 1 pip = 0.0001' },
+  'AUDJPY': { pipSize: 0.01, pipValue: 10, contractSize: 100000, type: 'forex', decimals: 3, desc: 'AUD/JPY: 1 pip = 0.01' },
+  'CADJPY': { pipSize: 0.01, pipValue: 10, contractSize: 100000, type: 'forex', decimals: 3, desc: 'CAD/JPY: 1 pip = 0.01' },
+  'CHFJPY': { pipSize: 0.01, pipValue: 10, contractSize: 100000, type: 'forex', decimals: 3, desc: 'CHF/JPY: 1 pip = 0.01' },
+  'EURCHF': { pipSize: 0.0001, pipValue: 10, contractSize: 100000, type: 'forex', decimals: 5, desc: 'EUR/CHF: 1 pip = 0.0001' },
+  'GBPCHF': { pipSize: 0.0001, pipValue: 10, contractSize: 100000, type: 'forex', decimals: 5, desc: 'GBP/CHF: 1 pip = 0.0001' },
+  'AUDNZD': { pipSize: 0.0001, pipValue: 10, contractSize: 100000, type: 'forex', decimals: 5, desc: 'AUD/NZD: 1 pip = 0.0001' },
+  'EURNZD': { pipSize: 0.0001, pipValue: 10, contractSize: 100000, type: 'forex', decimals: 5, desc: 'EUR/NZD: 1 pip = 0.0001' },
+  'GBPCAD': { pipSize: 0.0001, pipValue: 10, contractSize: 100000, type: 'forex', decimals: 5, desc: 'GBP/CAD: 1 pip = 0.0001' },
+  'EURCAD': { pipSize: 0.0001, pipValue: 10, contractSize: 100000, type: 'forex', decimals: 5, desc: 'EUR/CAD: 1 pip = 0.0001' },
+
+  // INDICES - 1 lot = 1 contract, varies by broker
+  'US30': { pipSize: 1, pipValue: 1, contractSize: 1, type: 'index', decimals: 1, desc: 'Dow: 1 point = $1 per 1.0 lot' },
+  'US100': { pipSize: 1, pipValue: 1, contractSize: 1, type: 'index', decimals: 1, desc: 'Nasdaq: 1 point = $1 per 1.0 lot' },
+  'US500': { pipSize: 1, pipValue: 1, contractSize: 1, type: 'index', decimals: 1, desc: 'S&P 500: 1 point = $1 per 1.0 lot' },
+  'UK100': { pipSize: 1, pipValue: 1, contractSize: 1, type: 'index', decimals: 1, desc: 'FTSE: 1 point = GBP 1 per 1.0 lot' },
+  'DE40': { pipSize: 1, pipValue: 1, contractSize: 1, type: 'index', decimals: 1, desc: 'DAX: 1 point = EUR 1 per 1.0 lot' },
+  'JP225': { pipSize: 1, pipValue: 1, contractSize: 1, type: 'index', decimals: 0, desc: 'Nikkei: 1 point = JPY 1 per 1.0 lot' },
+
+  // COMMODITIES
+  'WTI': { pipSize: 0.01, pipValue: 10, contractSize: 1000, type: 'commodity', decimals: 2, desc: 'Oil: 1 pip = $0.01, 1 lot = 1000 barrels' },
+  'BRENT': { pipSize: 0.01, pipValue: 10, contractSize: 1000, type: 'commodity', decimals: 2, desc: 'Brent: 1 pip = $0.01, 1 lot = 1000 barrels' },
+  'NATGAS': { pipSize: 0.001, pipValue: 10, contractSize: 10000, type: 'commodity', decimals: 3, desc: 'Gas: 1 pip = $0.001' },
+  'COPPER': { pipSize: 0.0001, pipValue: 2.5, contractSize: 25000, type: 'commodity', decimals: 4, desc: 'Copper: 1 pip = $0.0001' },
+};
+
+function getAssetConfig(pair) {
+  const clean = pair.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return ASSET_CONFIG[clean] || ASSET_CONFIG[pair.toUpperCase()] || { pipSize: 0.0001, pipValue: 10, contractSize: 100000, type: 'forex', decimals: 5, desc: 'Custom asset' };
+}
+
+// ===================== STATE =====================
+let trades = [];
+let currentDir = 'long';
+let currentDetailId = null;
+let editingId = null;
+let settings = { balance: 10000, riskPercent: 1, brokerPreset: 'standard' };
+let tradeFilter = 'all';
+
+// ===================== INIT =====================
+document.addEventListener('DOMContentLoaded', () => {
+  loadData();
+  updateHeaderDate();
+  setupNav();
+  setupInputs();
+  setupFilters();
+  document.querySelector('.range').addEventListener('change', renderAll);
+  setupPairSelect();
+  renderAll();
+  setDefaultDateTime();
+});
+
+function loadData() {
+  try {
+    const t = localStorage.getItem('pj3_trades');
+    if (t) trades = JSON.parse(t).map(clean);
+    const s = localStorage.getItem('pj3_settings');
+    if (s) {
+      settings = JSON.parse(s);
+      document.getElementById('acctBalance').value = settings.balance || 10000;
+      document.getElementById('riskPercent').value = settings.riskPercent || 1;
+    }
+  } catch(e) { console.error(e); }
+}
+
+function saveData() {
+  localStorage.setItem('pj3_trades', JSON.stringify(trades));
+  localStorage.setItem('pj3_settings', JSON.stringify(settings));
+}
+
+function updateHeaderDate() {
+  const d = new Date();
+  document.getElementById('headerDate').textContent = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+function setDefaultDateTime() {
+  const now = new Date();
+  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  document.getElementById('inpDateTime').value = now.toISOString().slice(0, 16);
+}
+
+// ===================== NAV =====================
+function setupNav() {
+  document.querySelectorAll('.nav-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById(tab.dataset.section).classList.add('active');
+      renderAll();
+    });
+  });
+}
+
+function setupFilters() {
+  document.querySelectorAll('.filter-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      tradeFilter = chip.dataset.filter;
+      renderTradesList();
+    });
+  });
+}
+
+function setupPairSelect() {
+  const sel = document.getElementById('inpPair');
+  const custom = document.getElementById('inpPairCustom');
+  sel.addEventListener('change', () => {
+    if (sel.value === 'CUSTOM') {
+      custom.style.display = 'block';
+      custom.focus();
+    } else {
+      custom.style.display = 'none';
+    }
+    updatePreview();
+  });
+  custom.addEventListener('input', updatePreview);
+}
+
+function getSelectedPair() {
+  const sel = document.getElementById('inpPair');
+  if (sel.value === 'CUSTOM') {
+    return document.getElementById('inpPairCustom').value.trim().toUpperCase() || 'CUSTOM';
+  }
+  return sel.value;
+}
+
+
+// ===================== RENDER =====================
+function renderAll() {
+  renderDashboard();
+  renderTradesList();
+  renderAnalytics();
+}
+
+// strip markup from stored or imported text and force numbers
+function clean(t) {
+  const o = { ...t };
+  ['id','pair','session','strategy','mood','datetime'].forEach(k => o[k] = String(o[k] ?? '').replace(/[<>"'`&\\]/g, ''));
+  ['entry','exit','sl','tp','lots','pnl','pips','rr','pipVal','pipSize'].forEach(k => o[k] = Number(o[k]) || 0);
+  o.images = Array.isArray(o.images) ? o.images.map(Number).filter(Number.isInteger) : [];
+  o.direction = o.direction === 'short' ? 'short' : 'long';
+  if (!o.id) o.id = 't_' + Math.random().toString(36).slice(2);
+  return o;
+}
+function scoped() {
+  const days = +document.querySelector('.range').value;
+  return days ? trades.filter(t => new Date(t.datetime) >= Date.now() - days * 864e5) : trades;
+}
+const byTime = list => [...list].sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
+const money = n => (n < 0 ? '-$' : '+$') + Math.abs(n).toFixed(2);
+// result in R = PnL / money risked to the stop
+function realR(t) {
+  const pips = Math.abs(t.entry - t.sl) / t.pipSize;
+  const risk = t.entry && t.sl ? pips * t.lots * t.pipVal : 0;
+  return risk > 0 ? t.pnl / risk : null;
+}
+function renderDashboard() {
+  const list = byTime(scoped()), n = list.length;
+  const w = list.filter(t => t.pnl > 0), l = list.filter(t => t.pnl < 0);
+  const sum = a => a.reduce((s, t) => s + t.pnl, 0);
+  const total = sum(list), gp = sum(w), gl = -sum(l);
+  const rate = n ? w.length / n * 100 : 0;
+  const pf = gl ? (gp / gl).toFixed(2) : gp ? '∞' : '0.00';
+  const rs = list.map(realR).filter(r => r !== null);
+  const avgR = rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : 0;
+  const set = (id, v, cls) => { const e = document.getElementById(id); e.textContent = v; if (cls) e.className = 'stat-value ' + cls; };
+  set('dashTotalPnL', money(total), total < 0 ? 'neg' : 'pos');
+  set('dashTotalTrades', `${n} trades (${w.length}W / ${l.length}L)`);
+  set('dashWinRate', rate.toFixed(1) + '%', rate >= 50 ? 'pos' : 'neu');
+  document.getElementById('dashWinBar').style.width = rate + '%';
+  set('dashProfitFactor', pf, gp >= gl && gp ? 'pos' : 'neu');
+  set('dashAvgRR', rs.length ? avgR.toFixed(2) + 'R' : '-', avgR > 0 ? 'pos' : avgR < 0 ? 'neg' : 'neu');
+  const lab = document.getElementById('dashAvgRR');
+  lab.previousElementSibling.textContent = 'Average result';
+  lab.nextElementSibling.textContent = `Per trade, ${rs.length} with a stop`;
+  let ws = 0, ls = 0, cw = 0, cl = 0, eq = 0, peak = 0, dd = 0;
+  const pts = [0];
+  list.forEach(t => {
+    cw = t.pnl > 0 ? cw + 1 : 0; cl = t.pnl < 0 ? cl + 1 : 0;
+    ws = Math.max(ws, cw); ls = Math.max(ls, cl);
+    eq += t.pnl; pts.push(eq); peak = Math.max(peak, eq); dd = Math.max(dd, peak - eq);
+  });
+  set('dashWinStreak', ws); set('dashLossStreak', ls);
+  set('dashBestTrade', n ? money(Math.max(...list.map(t => t.pnl))) : '$0');
+  set('dashWorstTrade', n ? money(Math.min(...list.map(t => t.pnl))) : '$0');
+  const lo = Math.min(...pts), span = Math.max(...pts) - lo || 1;
+  const line = pts.map((v, i) => `${i / Math.max(pts.length - 1, 1) * 300},${95 - (v - lo) / span * 90}`).join(' ');
+  const bal = settings.balance + sum(trades);
+  document.getElementById('equity').innerHTML = `<svg viewBox="0 0 300 100" style="width:100%" role="img" aria-label="Cumulative PnL"><polyline points="${line}" fill="none" stroke="var(--accent)" stroke-width="2"/></svg>
+    <div class="detail-row"><span class="detail-label">Balance (all trades)</span><span class="detail-value">$${bal.toFixed(2)}</span></div>
+    <div class="detail-row"><span class="detail-label">Max drawdown (closed trades)</span><span class="detail-value">$${dd.toFixed(2)} (${(dd / settings.balance * 100).toFixed(1)}% of start)</span></div>`;
+  document.getElementById('stratList').innerHTML = [...new Set([...trades.map(t => t.strategy), ...['SMC', 'Price Action', 'Breakout', 'VWAP', 'Order Flow', 'Supply/Demand', 'Trend Following', 'Counter Trend', 'News Trading', 'Scalping', 'Other']])].map(x => `<option value="${x}">`).join('');
+  document.getElementById('dashRecent').innerHTML = list.slice(-3).reverse().map(t => `
+    <div class="trade-item" onclick="openDetailModal('${t.id}')"><div class="trade-dir ${t.direction}"></div>
+    <div class="trade-info"><div class="trade-pair">${t.pair}</div><div class="trade-meta">${t.strategy}, ${t.session}</div></div>
+    <div class="trade-pnl ${t.pnl > 0 ? 'pos' : t.pnl < 0 ? 'neg' : 'neu'}">${money(t.pnl)}</div></div>`).join('') || '<p class="help-text">No trades in this period. Tap + to add one.</p>';
+}
+
+function renderTradesList() {
+  const el = document.getElementById('tradesList');
+  const query = document.getElementById('search').value.toLowerCase();
+  let filtered = scoped().filter(t => [t.pair, t.strategy, t.notes, t.mistakes].join(' ').toLowerCase().includes(query));
+  if (tradeFilter === 'long') filtered = filtered.filter(t => t.direction === 'long');
+  else if (tradeFilter === 'short') filtered = filtered.filter(t => t.direction === 'short');
+  else if (tradeFilter === 'win') filtered = filtered.filter(t => t.pnl > 0);
+  else if (tradeFilter === 'loss') filtered = filtered.filter(t => t.pnl < 0);
+
+  if (filtered.length === 0) {
+    el.innerHTML = `
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 17v-2a2 2 0 012-2h2a2 2 0 012 2v2M7 17h10M12 7v4m0 0l-2-2m2 2l2-2"/></svg>
+        <h3>No Trades</h3>
+        <p>${tradeFilter === 'all' ? 'Start logging your trades to build your journal.' : 'No trades match this filter.'}</p>
+      </div>
+    `;
+    return;
+  }
+
+  const sorted = filtered.sort((a, b) => new Date(b.datetime) - new Date(a.datetime));
+  el.innerHTML = sorted.map(t => {
+    const dt = new Date(t.datetime);
+    const dateStr = dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const timeStr = dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    return `
+      <div class="trade-item" onclick="openDetailModal('${t.id}')">
+        <div class="trade-dir ${t.direction}"></div>
+        <div class="trade-info">
+          <div class="trade-pair">${t.pair} <span style="font-size:12px;color:var(--text-muted);font-weight:400">${t.direction.toUpperCase()}</span></div>
+          <div class="trade-meta">${dateStr} &middot; ${timeStr} &middot; ${t.strategy} &middot; ${t.session}</div>
+        </div>
+        <div class="trade-pnl ${t.pnl > 0 ? 'pos' : t.pnl < 0 ? 'neg' : 'neu'}">${t.pnl > 0 ? '+' : ''}$${t.pnl.toFixed(2)}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderAnalytics() {
+  const list = byTime(scoped());
+  const chart = (id, keys) => {
+    const g = {};
+    list.forEach(t => [].concat(keys(t)).forEach(k => {
+      g[k] = g[k] || { n: 0, w: 0, p: 0 }; g[k].n++; g[k].p += t.pnl; if (t.pnl > 0) g[k].w++;
+    }));
+    const rows = Object.entries(g);
+    if (id !== 'monthChart') rows.sort((a, b) => b[1].p - a[1].p);
+    const max = Math.max(...rows.map(r => Math.abs(r[1].p)), 1);
+    document.getElementById(id).innerHTML = rows.map(([k, d]) => `
+      <div style="margin-bottom:10px"><div class="detail-label">${escapeHtml(k)}: ${money(d.p)}, ${d.n} trades, ${Math.round(d.w / d.n * 100)}% won</div>
+      <div class="chart-bar-wrap" style="height:8px"><div class="chart-bar ${d.p >= 0 ? 'green' : 'red'}" style="width:${Math.abs(d.p) / max * 100}%"></div></div></div>`).join('') || '<p class="help-text">No data yet</p>';
+  };
+  chart('pairChart', t => t.pair);
+  chart('sessionChart', t => t.session);
+  chart('strategyChart', t => t.strategy);
+  chart('dayChart', t => new Date(t.datetime).toLocaleDateString('en-US', { weekday: 'long' }));
+  chart('dirChart', t => t.direction);
+  chart('mistakeChart', t => String(t.mistakes || '').split(',').map(x => x.trim()).filter(Boolean));
+  chart('monthChart', t => new Date(t.datetime).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }));
+  chart('moodChart', t => t.mood);
+}
+
+// ===================== FIXED PnL CALCULATION =====================
+// Formula: PnL = (priceDiff / pipSize) x lots x pipValue
+// 
+// GOLD (XAUUSD) example:
+//   Entry: 2350.00, Exit: 2351.00, Lots: 1.0
+//   priceDiff = 2351.00 - 2350.00 = 1.00
+//   pips = 1.00 / 0.01 = 100 pips
+//   PnL = 100 x 1.0 x $1 = $100
+//
+//   Entry: 2350.00, Exit: 2351.00, Lots: 0.01 (micro)
+//   PnL = 100 x 0.01 x $1 = $1
+//
+// FOREX (EURUSD) example:
+//   Entry: 1.08500, Exit: 1.08600, Lots: 1.0
+//   priceDiff = 1.08600 - 1.08500 = 0.00100
+//   pips = 0.00100 / 0.0001 = 10 pips
+//   PnL = 10 x 1.0 x $10 = $100
+
+// USD value of one pip per lot; USD-base pairs depend on price
+function autoPipValue(pair, price) {
+  const c = getAssetConfig(pair);
+  if (['USDJPY','USDCHF','USDCAD'].includes(pair) && price > 0) return c.pipSize * c.contractSize / price;
+  return c.pipValue;
+}
+const needsRate = p => !p.includes('USD') && !['US30','US100','US500','WTI','BRENT','NATGAS','COPPER'].includes(p);
+
+function calculatePnL(entry, exit, lots, pipSize, pipValue, direction) {
+  if (!entry || !exit || !lots) return 0;
+  const priceDiff = direction === 'long' ? (exit - entry) : (entry - exit);
+  const pips = priceDiff / pipSize;
+  const pnl = pips * lots * pipValue;
+  return pnl;
+}
+
+function calculatePips(entry, exit, pipSize, direction) {
+  if (!entry || !exit) return 0;
+  const priceDiff = direction === 'long' ? (exit - entry) : (entry - exit);
+  return priceDiff / pipSize;
+}
+
+function calculateRR(entry, sl, tp) {
+  if (!entry || !sl || !tp || entry === sl) return 0;
+  const risk = Math.abs(entry - sl);
+  const reward = Math.abs(tp - entry);
+  return risk > 0 ? reward / risk : 0;
+}
+
+// ===================== ADD / EDIT TRADE =====================
+function openAddModal() {
+  editingId = null;
+  document.getElementById('modalTitle').textContent = 'New Trade';
+  document.getElementById('saveBtn').textContent = 'Save Trade';
+  document.getElementById('addModal').classList.add('active');
+  document.body.style.overflow = 'hidden';
+  setDefaultDateTime();
+  resetForm();
+  updatePreview();
+}
+
+function closeAddModal() {
+  document.getElementById('addModal').classList.remove('active');
+  document.body.style.overflow = '';
+  editingId = null;
+}
+
+function resetForm() {
+  document.getElementById('inpPair').value = 'XAUUSD';
+  document.getElementById('inpPairCustom').style.display = 'none';
+  document.getElementById('inpPairCustom').value = '';
+  document.getElementById('inpEntry').value = '';
+  document.getElementById('inpExit').value = '';
+  document.getElementById('inpSL').value = '';
+  document.getElementById('inpTP').value = '';
+  document.getElementById('inpLots').value = '0.01';
+  document.getElementById('inpPipVal').value = '';
+  document.getElementById('inpDirectPnL').value = '';
+  document.getElementById('inpNotes').value = '';
+  document.getElementById('inpMistakes').value = '';
+  document.getElementById('inpSession').selectedIndex = 0;
+  document.getElementById('inpStrategy').value = settings.lastStrategy || '';
+  document.getElementById('inpLots').value = settings.lastLots || 0.01;
+  document.getElementById('inpMood').selectedIndex = 0;
+  setDir('long');
+  formImages = []; showThumbs();
+  updatePreview();
+}
+
+function setDir(dir) {
+  currentDir = dir;
+  document.getElementById('btnLong').className = 'dir-btn ' + (dir === 'long' ? 'active-long' : '');
+  document.getElementById('btnShort').className = 'dir-btn ' + (dir === 'short' ? 'active-short' : '');
+  updatePreview();
+}
+
+function setupInputs() {
+  ['inpEntry','inpExit','inpSL','inpTP','inpLots','inpPipVal','inpPairCustom','inpDirectPnL'].forEach(id => {
+    document.getElementById(id).addEventListener('input', updatePreview);
+  });
+  document.getElementById('inpPair').addEventListener('change', updatePreview);
+}
+
+function updatePreview() {
+  const pair = getSelectedPair();
+  const entry = parseFloat(document.getElementById('inpEntry').value);
+  const exit = parseFloat(document.getElementById('inpExit').value);
+  const sl = parseFloat(document.getElementById('inpSL').value);
+  const tp = parseFloat(document.getElementById('inpTP').value);
+  const lots = parseFloat(document.getElementById('inpLots').value) || 0;
+  const customPipVal = parseFloat(document.getElementById('inpPipVal').value);
+  const directPnL = parseFloat(document.getElementById('inpDirectPnL').value);
+
+  const cfg = getAssetConfig(pair);
+  const effectivePipVal = !isNaN(customPipVal) ? customPipVal : autoPipValue(pair, exit || entry);
+
+  // Calculate PnL
+  let pnl = 0;
+  let pips = 0;
+
+  if (!isNaN(directPnL)) {
+    // User entered PnL directly
+    pnl = directPnL;
+    pips = calculatePips(entry, exit, cfg.pipSize, currentDir);
+  } else if (!isNaN(entry) && !isNaN(exit) && lots > 0) {
+    pips = calculatePips(entry, exit, cfg.pipSize, currentDir);
+    pnl = calculatePnL(entry, exit, lots, cfg.pipSize, effectivePipVal, currentDir);
+  }
+
+  // Calculate R:R
+  const rr = calculateRR(entry, sl, tp);
+
+  // Update preview
+  const pnlEl = document.getElementById('previewPnL');
+  pnlEl.textContent = (pnl >= 0 ? '+' : '') + '$' + pnl.toFixed(2);
+  pnlEl.className = 'pnl-preview-value ' + (pnl > 0 ? 'pos' : pnl < 0 ? 'neg' : 'neu');
+
+  document.getElementById('previewRR').textContent = 'R:R ' + (rr > 0 ? rr.toFixed(2) + ':1' : '-');
+
+  // Update breakdown
+  const breakdownEl = document.getElementById('calcBreakdown');
+  if (!isNaN(entry) && !isNaN(exit) && lots > 0) {
+    const priceDiff = currentDir === 'long' ? (exit - entry) : (entry - exit);
+    breakdownEl.innerHTML = `
+      <span>${cfg.desc}</span><br>
+      Price move: ${priceDiff >= 0 ? '+' : ''}${priceDiff.toFixed(cfg.decimals)} | 
+      Pips: ${pips.toFixed(1)} | 
+      Lots: ${lots} | 
+      Pip value: $${effectivePipVal}/pip per 1.0 lot<br>
+      Formula: ${pips.toFixed(1)} pips x ${lots} lots x $${effectivePipVal} = $${pnl.toFixed(2)}
+    `;
+  } else if (!isNaN(directPnL)) {
+    breakdownEl.innerHTML = `<span>Direct PnL entry:</span> $${directPnL.toFixed(2)} (overrides auto-calculation)`;
+  } else {
+    breakdownEl.innerHTML = `Select an asset and enter prices to see calculation details`;
+  }
+
+  // Lot size suggestion
+  document.getElementById('pipValHelp').textContent = needsRate(pair) ? 'Not quoted in USD: check this value or enter broker PnL.' : 'Auto. Override if your broker differs.';
+  const riskAmount = settings.balance * (settings.riskPercent / 100);
+  let slPips = 0;
+  if (!isNaN(entry) && !isNaN(sl)) {
+    slPips = Math.abs(entry - sl) / cfg.pipSize;
+  }
+  const lotsRaw = slPips > 0 ? riskAmount / (slPips * effectivePipVal) : 0;
+  const sug = Math.floor(lotsRaw * 100 + 1e-6) / 100;
+  document.getElementById('lotSuggest').innerHTML = !slPips ? 'Enter entry and stop loss for a suggested lot size'
+    : sug < 0.01 ? `Even 0.01 lots risks more than $${riskAmount.toFixed(2)}`
+    : `Risking $${riskAmount.toFixed(2)}: <span>${sug.toFixed(2)} lots</span> <button type="button" class="btn btn-secondary btn-sm" onclick="inpLots.value=${sug.toFixed(2)};updatePreview()">Use</button>`;
+}
+
+function saveTrade() {
+  const pairRaw = getSelectedPair();
+  const pair = pairRaw === 'CUSTOM' ? (document.getElementById('inpPairCustom').value.trim().toUpperCase() || 'CUSTOM') : pairRaw;
+  const entry = parseFloat(document.getElementById('inpEntry').value) || 0;
+  const exit = parseFloat(document.getElementById('inpExit').value) || 0;
+  const sl = parseFloat(document.getElementById('inpSL').value) || 0;
+  const tp = parseFloat(document.getElementById('inpTP').value) || 0;
+  const lots = parseFloat(document.getElementById('inpLots').value) || 0.01;
+  const customPipVal = parseFloat(document.getElementById('inpPipVal').value);
+  const directPnL = parseFloat(document.getElementById('inpDirectPnL').value);
+  const session = document.getElementById('inpSession').value;
+  const strategy = document.getElementById('inpStrategy').value.trim() || 'Other';
+  const datetime = document.getElementById('inpDateTime').value || new Date().toISOString();
+  const notes = document.getElementById('inpNotes').value;
+  const mood = document.getElementById('inpMood').value;
+  const mistakes = document.getElementById('inpMistakes').value;
+
+  const cfg = getAssetConfig(pair);
+  const effectivePipVal = !isNaN(customPipVal) ? customPipVal : autoPipValue(pair, exit || entry);
+
+  // Calculate PnL
+  let pnl = 0;
+  let pips = 0;
+
+  if (!isNaN(directPnL)) {
+    pnl = directPnL;
+    pips = calculatePips(entry, exit, cfg.pipSize, currentDir);
+  } else {
+    pips = calculatePips(entry, exit, cfg.pipSize, currentDir);
+    pnl = calculatePnL(entry, exit, lots, cfg.pipSize, effectivePipVal, currentDir);
+  }
+
+  const rr = calculateRR(entry, sl, tp);
+
+  const trade = {
+    id: editingId || ('t_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9)),
+    pair, direction: currentDir, entry, exit, sl, tp, lots, 
+    pipVal: effectivePipVal, pipSize: cfg.pipSize,
+    pnl, pips, rr, session, strategy, datetime, notes, mood, mistakes,
+    directPnL: !isNaN(directPnL) ? directPnL : null,
+    createdAt: (trades.find(x => x.id === editingId) || {}).createdAt || new Date().toISOString(),
+    pipOverride: !isNaN(customPipVal),
+    images: formImages.slice()
+  };
+
+  if (editingId) {
+    const idx = trades.findIndex(t => t.id === editingId);
+    if (idx >= 0) trades[idx] = clean(trade);
+  } else {
+    trades.push(clean(trade));
+  }
+
+  saveData();
+  renderAll();
+  const msg = editingId ? 'Trade updated' : 'Trade saved';
+  settings.lastLots = lots; settings.lastStrategy = strategy; saveData();
+  closeAddModal();
+  showToast(msg);
+}
+
+// ===================== DETAIL & EDIT =====================
+function openDetailModal(id) {
+  currentDetailId = id;
+  const t = trades.find(x => x.id === id);
+  if (!t) return;
+
+  document.getElementById('detailTitle').textContent = t.pair + ' ' + t.direction.toUpperCase();
+
+  const dt = new Date(t.datetime);
+  const dateStr = dt.toLocaleDateString('en-US', { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' });
+  const timeStr = dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+
+  const cfg = getAssetConfig(t.pair);
+
+  document.getElementById('detailContent').innerHTML = `
+    <div style="text-align:center;margin-bottom:20px">
+      <div style="font-size:32px;font-weight:700;color:${t.pnl >= 0 ? 'var(--long)' : 'var(--short)'}">${t.pnl >= 0 ? '+' : ''}$${t.pnl.toFixed(2)}</div>
+      <div style="font-size:13px;color:var(--text-muted);margin-top:4px">${dateStr} at ${timeStr}</div>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <div class="detail-row"><span class="detail-label">Pair</span><span class="detail-value">${t.pair}</span></div>
+      <div class="detail-row"><span class="detail-label">Direction</span><span class="detail-value" style="color:${t.direction === 'long' ? 'var(--long)' : 'var(--short)'}">${t.direction.toUpperCase()}</span></div>
+      <div class="detail-row"><span class="detail-label">Entry</span><span class="detail-value">${t.entry || '-'}</span></div>
+      <div class="detail-row"><span class="detail-label">Exit</span><span class="detail-value">${t.exit || '-'}</span></div>
+      <div class="detail-row"><span class="detail-label">Stop Loss</span><span class="detail-value">${t.sl || '-'}</span></div>
+      <div class="detail-row"><span class="detail-label">Take Profit</span><span class="detail-value">${t.tp || '-'}</span></div>
+      <div class="detail-row"><span class="detail-label">Lot Size</span><span class="detail-value">${t.lots}</span></div>
+      <div class="detail-row"><span class="detail-label">Pips</span><span class="detail-value">${t.pips ? t.pips.toFixed(1) : '-'}</span></div>
+      <div class="detail-row"><span class="detail-label">Pip Size</span><span class="detail-value">${t.pipSize}</span></div>
+      <div class="detail-row"><span class="detail-label">Pip Value</span><span class="detail-value">$${t.pipVal}/pip per 1.0 lot</span></div>
+      <div class="detail-row"><span class="detail-label">R:R Ratio</span><span class="detail-value">${t.rr > 0 ? t.rr.toFixed(2) + ':1' : '-'}</span></div>
+      ${t.directPnL ? '<div class="detail-row"><span class="detail-label">Direct PnL</span><span class="detail-value">$' + t.directPnL + '</span></div>' : ''}
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <div class="detail-row"><span class="detail-label">Session</span><span class="detail-value">${t.session}</span></div>
+      <div class="detail-row"><span class="detail-label">Strategy</span><span class="detail-value">${t.strategy}</span></div>
+      <div class="detail-row"><span class="detail-label">Mood</span><span class="detail-value">${t.mood}</span></div>
+    </div>
+    ${(t.images || []).length ? `<div class="thumbs" style="margin-bottom:12px">${t.images.map(i => `<a href="/api/images?id=${i}" target="_blank"><img src="/api/images?id=${i}" alt="Trade screenshot"></a>`).join('')}</div>` : ''}
+    ${t.notes ? `<div class="card" style="margin-bottom:12px"><div class="card-title">Notes</div><p style="font-size:13px;color:var(--text);line-height:1.6">${escapeHtml(t.notes)}</p></div>` : ''}
+    ${t.mistakes ? `<div class="card" style="margin-bottom:12px"><div class="card-title" style="color:var(--short)">Mistakes</div><p style="font-size:13px;color:var(--text);line-height:1.6">${escapeHtml(t.mistakes)}</p></div>` : ''}
+  `;
+
+  document.getElementById('detailModal').classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeDetailModal() {
+  document.getElementById('detailModal').classList.remove('active');
+  document.body.style.overflow = '';
+  currentDetailId = null;
+}
+
+function editCurrentTrade() {
+  if (!currentDetailId) return;
+  const t = trades.find(x => x.id === currentDetailId);
+  if (!t) return;
+
+  closeDetailModal();
+  editingId = t.id;
+  document.getElementById('modalTitle').textContent = 'Edit Trade';
+  document.getElementById('saveBtn').textContent = 'Update Trade';
+
+  setDir(t.direction);
+
+  const sel = document.getElementById('inpPair');
+  const custom = document.getElementById('inpPairCustom');
+  if (ASSET_CONFIG[t.pair]) {
+    sel.value = t.pair;
+    custom.style.display = 'none';
+  } else {
+    sel.value = 'CUSTOM';
+    custom.style.display = 'block';
+    custom.value = t.pair;
+  }
+
+  document.getElementById('inpEntry').value = t.entry || '';
+  document.getElementById('inpExit').value = t.exit || '';
+  document.getElementById('inpSL').value = t.sl || '';
+  document.getElementById('inpTP').value = t.tp || '';
+  document.getElementById('inpLots').value = t.lots;
+  const legacy = t.pipOverride === undefined && !['XAGUSD','XAGEUR','SOLUSD','XRPUSD','COPPER','USDJPY','USDCHF','USDCAD'].includes(t.pair) && t.pipVal !== getAssetConfig(t.pair).pipValue;
+  document.getElementById('inpPipVal').value = (t.pipOverride || legacy) ? t.pipVal : '';
+  document.getElementById('inpDirectPnL').value = t.directPnL ?? '';
+
+  const sessionSel = document.getElementById('inpSession');
+  for (let i = 0; i < sessionSel.options.length; i++) {
+    if (sessionSel.options[i].value === t.session) sessionSel.selectedIndex = i;
+  }
+  document.getElementById('inpStrategy').value = t.strategy;
+  const moodSel = document.getElementById('inpMood');
+  for (let i = 0; i < moodSel.options.length; i++) {
+    if (moodSel.options[i].value === t.mood) moodSel.selectedIndex = i;
+  }
+
+  document.getElementById('inpDateTime').value = t.datetime.slice(0, 16);
+  document.getElementById('inpNotes').value = t.notes || '';
+  formImages = (t.images || []).slice(); showThumbs();
+  document.getElementById('inpMistakes').value = t.mistakes || '';
+
+  document.getElementById('addModal').classList.add('active');
+  document.body.style.overflow = 'hidden';
+  updatePreview();
+}
+
+function deleteCurrentTrade() {
+  if (!currentDetailId || !confirm('Delete this trade?')) return;
+  trades = trades.filter(t => t.id !== currentDetailId);
+  saveData();
+  renderAll();
+  closeDetailModal();
+  showToast('Trade deleted');
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+// ===================== SETTINGS & EXPORT =====================
+function saveSettings() {
+  settings.balance = parseFloat(document.getElementById('acctBalance').value) || 10000;
+  settings.riskPercent = parseFloat(document.getElementById('riskPercent').value) || 1;
+  saveData();
+  showToast('Settings saved');
+  updatePreview();
+  renderAll();
+}
+
+function downloadFile(content, filename, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportCSV() {
+  if (!trades.length) { showToast('No trades to export'); return; }
+  const keys = ['datetime','pair','direction','entry','exit','sl','tp','lots','pipSize','pipVal','pips','pnl','rr','session','strategy','mood','mistakes','notes'];
+  const q = v => { v = String(v ?? ''); if (/^[=+@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+  const csv = [keys.join(','), ...trades.map(t => keys.map(k => q(t[k])).join(','))].join('\n');
+  downloadFile('\ufeff' + csv, 'pipjournal_v4_trades.csv', 'text/csv');
+  showToast('CSV exported');
+}
+
+
+function exportPDF() {
+  if (trades.length === 0) { showToast('No trades to export'); return; }
+  const total = trades.length;
+  const wins = trades.filter(t => t.pnl > 0).length;
+  const losses = trades.filter(t => t.pnl < 0).length;
+  const winRate = total > 0 ? (wins / total * 100).toFixed(1) : 0;
+  const totalPnL = trades.reduce((s, t) => s + t.pnl, 0);
+  const grossProfit = trades.filter(t => t.pnl > 0).reduce((s, t) => s + t.pnl, 0);
+  const grossLoss = Math.abs(trades.filter(t => t.pnl < 0).reduce((s, t) => s + t.pnl, 0)) || 1;
+  const profitFactor = grossLoss > 0 ? (grossProfit / grossLoss).toFixed(2) : '0.00';
+
+  let html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>PipJournal v4 Trade Report</title>
+  <style>
+    body{font-family:Arial,sans-serif;padding:40px;color:#333;line-height:1.6}
+    h1{color:#00d4aa;border-bottom:3px solid #00d4aa;padding-bottom:10px}
+    h2{color:#555;margin-top:30px;border-bottom:1px solid #ddd;padding-bottom:5px}
+    .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin:20px 0}
+    .sum-box{background:#f8f9fa;border-radius:8px;padding:15px;text-align:center;border:1px solid #e9ecef}
+    .sum-val{font-size:24px;font-weight:700}
+    .sum-lbl{font-size:12px;color:#666;text-transform:uppercase;margin-top:5px}
+    .pos{color:#00d4aa}.neg{color:#ff4757}.neu{color:#666}
+    table{width:100%;border-collapse:collapse;margin-top:15px;font-size:13px}
+    th{background:#00d4aa;color:#000;padding:10px;text-align:left;font-weight:700}
+    td{padding:8px 10px;border-bottom:1px solid #eee}
+    tr:nth-child(even){background:#f8f9fa}
+    .footer{margin-top:40px;font-size:11px;color:#999;text-align:center;border-top:1px solid #eee;padding-top:20px}
+  </style></head><body>`;
+
+  html += `<h1>PipJournal v4 Trade Report</h1>`;
+  html += `<p style="color:#888;font-size:14px">Generated on ${new Date().toLocaleString()}</p>`;
+
+  html += `<h2>Performance Summary</h2>`;
+  html += `<div class="summary">
+    <div class="sum-box"><div class="sum-val ${totalPnL >= 0 ? 'pos' : 'neg'}">${totalPnL >= 0 ? '+' : ''}$${totalPnL.toFixed(2)}</div><div class="sum-lbl">Total PnL</div></div>
+    <div class="sum-box"><div class="sum-val ${winRate >= 50 ? 'pos' : 'neu'}">${winRate}%</div><div class="sum-lbl">Win Rate</div></div>
+    <div class="sum-box"><div class="sum-val ${profitFactor >= 1 ? 'pos' : 'neu'}">${profitFactor}</div><div class="sum-lbl">Profit Factor</div></div>
+    <div class="sum-box"><div class="sum-val neu">${total}</div><div class="sum-lbl">Total Trades</div></div>
+    <div class="sum-box"><div class="sum-val pos">${wins}</div><div class="sum-lbl">Wins</div></div>
+    <div class="sum-box"><div class="sum-val neg">${losses}</div><div class="sum-lbl">Losses</div></div>
+  </div>`;
+
+  html += `<h2>Trade Log</h2>`;
+  html += `<table><tr><th>Date</th><th>Pair</th><th>Dir</th><th>Entry</th><th>Exit</th><th>SL</th><th>TP</th><th>Lots</th><th>Pips</th><th>PnL</th><th>RR</th><th>Session</th><th>Strategy</th></tr>`;
+  const sorted = [...trades].sort((a, b) => new Date(b.datetime) - new Date(a.datetime));
+  sorted.forEach(t => {
+    const dt = new Date(t.datetime);
+    const dateStr = dt.toLocaleDateString() + ' ' + dt.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+    html += `<tr>
+      <td>${dateStr}</td>
+      <td>${t.pair}</td>
+      <td style="color:${t.direction==='long'?'#00d4aa':'#ff4757'};font-weight:700">${t.direction.toUpperCase()}</td>
+      <td>${t.entry}</td>
+      <td>${t.exit}</td>
+      <td>${t.sl}</td>
+      <td>${t.tp}</td>
+      <td>${t.lots}</td>
+      <td>${t.pips ? t.pips.toFixed(1) : '-'}</td>
+      <td style="color:${t.pnl>0?'#00d4aa':t.pnl<0?'#ff4757':'#666'};font-weight:700">${t.pnl>0?'+':''}$${t.pnl.toFixed(2)}</td>
+      <td>${t.rr.toFixed(2)}:1</td>
+      <td>${t.session}</td>
+      <td>${t.strategy}</td>
+    </tr>`;
+  });
+  html += `</table>`;
+
+  sorted.filter(t => (t.images || []).length).forEach(t => {
+    html += `<div style="break-inside:avoid"><h2>${t.pair} ${t.direction}, ${new Date(t.datetime).toLocaleString()}</h2>${t.images.map(i => `<img src="${location.origin}/api/images?id=${i}" style="max-width:100%;max-height:420px;margin:6px 0">`).join('')}<p>${escapeHtml(t.notes || '')}</p></div>`;
+  });
+  html += `<div class="footer">PipJournal v4.0 - Mobile Trading Journal | Synced to your account</div>`;
+  html += `</body></html>`;
+
+  printReport(html);
+}
+
+function exportJSON() {
+  if (trades.length === 0) { showToast('No trades to export'); return; }
+  const data = JSON.stringify(trades, null, 2);
+  downloadFile(data, 'pipjournal_v4_trades.json', 'application/json');
+  showToast('JSON exported');
+}
+
+function importData() {
+  document.getElementById('importModal').classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeImportModal() {
+  document.getElementById('importModal').classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+function doImport() {
+  try {
+    const text = document.getElementById('importArea').value.trim();
+    if (!text) { showToast('Paste data first'); return; }
+    const data = JSON.parse(text);
+    if (!Array.isArray(data)) { showToast('Invalid format'); return; }
+    const have = new Set(trades.map(t => t.id));
+    const fresh = data.map(clean).filter(t => !have.has(t.id) && have.add(t.id));
+    trades = [...trades, ...fresh];
+    saveData();
+    renderAll();
+    closeImportModal();
+    showToast(fresh.length + ' imported, ' + (data.length - fresh.length) + ' duplicates skipped');
+  } catch(e) {
+    showToast('Import failed: invalid JSON');
+  }
+}
+
+function clearAllData() {
+  if (!confirm('Delete ALL trades? This cannot be undone.')) return;
+  trades = [];
+  saveData();
+  renderAll();
+  showToast('All data cleared');
+}
+
+// ===================== UTILS =====================
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// Close modals on overlay click
+document.getElementById('addModal').addEventListener('click', e => { if(e.target === e.currentTarget) closeAddModal(); });
+document.getElementById('detailModal').addEventListener('click', e => { if(e.target === e.currentTarget) closeDetailModal(); });
+document.getElementById('importModal').addEventListener('click', e => { if(e.target === e.currentTarget) closeImportModal(); });
+
+// Keyboard: Escape to close
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeAddModal(); closeDetailModal(); closeImportModal();
+  }
+});
+</script>
+<script src="sync.js"></script>
+</body>
+</html>
