@@ -12,7 +12,9 @@ http.createServer(async (req, res) => {
     let raw = ''; for await (const c of req) raw += c;
     res.status = c => (res.statusCode = c, res);
     res.json = d => (res.setHeader('Content-Type', 'application/json'), res.end(JSON.stringify(d)));
-    try { req.body = raw ? JSON.parse(raw) : {}; await api[path](req, res); }
+    try { req.body = raw ? JSON.parse(raw) : {}; }
+    catch { return res.status(400).json({ error: 'Invalid JSON' }); }
+    try { await api[path](req, res); }
     catch (e) { console.error(e); res.status(500).json({ error: 'Server error' }); }
     return;
   }

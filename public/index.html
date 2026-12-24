@@ -686,6 +686,9 @@ function clean(t) {
   ['entry','exit','sl','tp','lots','pnl','pips','rr','pipVal','pipSize'].forEach(k => o[k] = Number(o[k]) || 0);
   o.images = Array.isArray(o.images) ? o.images.map(Number).filter(Number.isInteger) : [];
   o.direction = o.direction === 'short' ? 'short' : 'long';
+  if (isNaN(new Date(o.datetime))) {
+    o.datetime = isNaN(new Date(t.createdAt)) ? new Date().toISOString() : new Date(t.createdAt).toISOString();
+  }
   if (!o.id) o.id = 't_' + Math.random().toString(36).slice(2);
   return o;
 }
@@ -981,9 +984,14 @@ function saveTrade() {
   const exit = parseFloat(document.getElementById('inpExit').value) || 0;
   const sl = parseFloat(document.getElementById('inpSL').value) || 0;
   const tp = parseFloat(document.getElementById('inpTP').value) || 0;
-  const lots = parseFloat(document.getElementById('inpLots').value) || 0.01;
+  const lotsInput = parseFloat(document.getElementById('inpLots').value);
   const customPipVal = parseFloat(document.getElementById('inpPipVal').value);
   const directPnL = parseFloat(document.getElementById('inpDirectPnL').value);
+  if (isNaN(directPnL)) {
+    if (!(entry > 0) || !(exit > 0)) { showToast('Enter entry and exit prices'); return; }
+    if (!(lotsInput > 0)) { showToast('Lot size must be greater than 0'); return; }
+  }
+  const lots = lotsInput > 0 ? lotsInput : 0.01;
   const session = document.getElementById('inpSession').value;
   const strategy = document.getElementById('inpStrategy').value.trim() || 'Other';
   const datetime = document.getElementById('inpDateTime').value || new Date().toISOString();
@@ -1190,8 +1198,8 @@ function exportPDF() {
   const winRate = total > 0 ? (wins / total * 100).toFixed(1) : 0;
   const totalPnL = trades.reduce((s, t) => s + t.pnl, 0);
   const grossProfit = trades.filter(t => t.pnl > 0).reduce((s, t) => s + t.pnl, 0);
-  const grossLoss = Math.abs(trades.filter(t => t.pnl < 0).reduce((s, t) => s + t.pnl, 0)) || 1;
-  const profitFactor = grossLoss > 0 ? (grossProfit / grossLoss).toFixed(2) : '0.00';
+  const grossLoss = Math.abs(trades.filter(t => t.pnl < 0).reduce((s, t) => s + t.pnl, 0));
+  const profitFactor = grossLoss > 0 ? (grossProfit / grossLoss).toFixed(2) : grossProfit > 0 ? '∞' : '0.00';
 
   let html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>PipJournal v4 Trade Report</title>
   <style>
@@ -1217,7 +1225,7 @@ function exportPDF() {
   html += `<div class="summary">
     <div class="sum-box"><div class="sum-val ${totalPnL >= 0 ? 'pos' : 'neg'}">${totalPnL >= 0 ? '+' : ''}$${totalPnL.toFixed(2)}</div><div class="sum-lbl">Total PnL</div></div>
     <div class="sum-box"><div class="sum-val ${winRate >= 50 ? 'pos' : 'neu'}">${winRate}%</div><div class="sum-lbl">Win Rate</div></div>
-    <div class="sum-box"><div class="sum-val ${profitFactor >= 1 ? 'pos' : 'neu'}">${profitFactor}</div><div class="sum-lbl">Profit Factor</div></div>
+    <div class="sum-box"><div class="sum-val ${profitFactor === '∞' || profitFactor >= 1 ? 'pos' : 'neu'}">${profitFactor}</div><div class="sum-lbl">Profit Factor</div></div>
     <div class="sum-box"><div class="sum-val neu">${total}</div><div class="sum-lbl">Total Trades</div></div>
     <div class="sum-box"><div class="sum-val pos">${wins}</div><div class="sum-lbl">Wins</div></div>
     <div class="sum-box"><div class="sum-val neg">${losses}</div><div class="sum-lbl">Losses</div></div>
@@ -1279,13 +1287,20 @@ function doImport() {
     if (!text) { showToast('Paste data first'); return; }
     const data = JSON.parse(text);
     if (!Array.isArray(data)) { showToast('Invalid format'); return; }
+    const isTrade = t => t && typeof t === 'object' && !Array.isArray(t) && !isNaN(new Date(t.datetime)) && String(t.datetime ?? '') !== '';
+    const valid = data.filter(isTrade);
     const have = new Set(trades.map(t => t.id));
-    const fresh = data.map(clean).filter(t => !have.has(t.id) && have.add(t.id));
+    const fresh = valid.map(clean).filter(t => !have.has(t.id) && have.add(t.id));
+    if (!fresh.length) {
+      showToast(valid.length ? 'Nothing new to import' : 'No valid trades found');
+      return;
+    }
     trades = [...trades, ...fresh];
     saveData();
     renderAll();
     closeImportModal();
-    showToast(fresh.length + ' imported, ' + (data.length - fresh.length) + ' duplicates skipped');
+    const skipped = data.length - valid.length;
+    showToast(fresh.length + ' imported, ' + (valid.length - fresh.length) + ' duplicates skipped' + (skipped ? ', ' + skipped + ' invalid skipped' : ''));
   } catch(e) {
     showToast('Import failed: invalid JSON');
   }
